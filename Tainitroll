@@ -1,0 +1,183 @@
+cac me may
+Made by TaiNi Roblox💯
+👁👄👁💪🤛🤜
+local player = game:GetService("Players").LocalPlayer
+if not player then return end
+local RunService = game:GetService("RunService")
+local UIS = game:GetService("UserInputService")
+local PhysicsService = game:GetService("PhysicsService")
+local workspace = game:GetService("Workspace")
+pcall(function() PhysicsService:RegisterCollisionGroup("MyBall") end)
+pcall(function() PhysicsService:RegisterCollisionGroup("PlayerOnly") end)
+pcall(function() PhysicsService:CollisionGroupSetCollidable("MyBall", "PlayerOnly", true) end)
+pcall(function() PhysicsService:CollisionGroupSetCollidable("MyBall", "Default", false) end)
+local BALL_NAME = "Football"
+local DEFAULT_SPEED = 1
+local gui = Instance.new("ScreenGui")
+gui.Name = "BallGrabGUI"
+gui.ResetOnSpawn = false
+gui.Parent = player:WaitForChild("PlayerGui")
+local frame = Instance.new("Frame")
+frame.Size = UDim2.new(0, 64, 0, 38)
+frame.Position = UDim2.new(0.5, -32, 0.5, -19)
+frame.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+frame.BorderSizePixel = 0
+frame.AnchorPoint = Vector2.new(0.5, 0.5)
+frame.ClipsDescendants = true
+frame.BackgroundTransparency = 0.2
+frame.Parent = gui
+local corner = Instance.new("UICorner", frame)
+corner.CornerRadius = UDim.new(0, 8)
+local toggleButton = Instance.new("TextButton", frame)
+toggleButton.Size = UDim2.new(0, 20, 0, 20)
+toggleButton.Position = UDim2.new(0, 5, 0, 9)
+toggleButton.Text = "□"
+toggleButton.TextColor3 = Color3.new(1,1,1)
+toggleButton.BackgroundColor3 = Color3.fromRGB(100, 100, 100)
+toggleButton.BorderSizePixel = 0
+Instance.new("UICorner", toggleButton).CornerRadius = UDim.new(0, 4)
+local speed = DEFAULT_SPEED
+local speedLabel = Instance.new("TextLabel", frame)
+speedLabel.Size = UDim2.new(0, 20, 0, 20)
+speedLabel.Position = UDim2.new(0, 30, 0, 9)
+speedLabel.Text = "<"..tostring(speed)..">"
+speedLabel.TextColor3 = Color3.new(1,1,1)
+speedLabel.BackgroundColor3 = Color3.fromRGB(80,80,80)
+speedLabel.BorderSizePixel = 0
+Instance.new("UICorner", speedLabel).CornerRadius = UDim.new(0,4)
+local plusButton = Instance.new("TextButton", frame)
+plusButton.Size = UDim2.new(0, 10, 0, 20)
+plusButton.Position = UDim2.new(0, 52, 0, 9)
+plusButton.Text = ">"
+plusButton.TextColor3 = Color3.new(1,1,1)
+plusButton.BackgroundColor3 = Color3.fromRGB(120,120,120)
+plusButton.BorderSizePixel = 0
+Instance.new("UICorner", plusButton).CornerRadius = UDim.new(0,4)
+local minusButton = Instance.new("TextButton", frame)
+minusButton.Size = UDim2.new(0, 10, 0, 20)
+minusButton.Position = UDim2.new(0, 19, 0, 9)
+minusButton.Text = "<"
+minusButton.TextColor3 = Color3.new(1,1,1)
+minusButton.BackgroundColor3 = Color3.fromRGB(120,120,120)
+minusButton.BorderSizePixel = 0
+Instance.new("UICorner", minusButton).CornerRadius = UDim.new(0,4)
+local grabbing = false
+toggleButton.MouseButton1Click:Connect(function()
+    grabbing = not grabbing
+    toggleButton.Text = grabbing and "■" or "□"
+end)
+plusButton.MouseButton1Click:Connect(function()
+    speed = speed + 1
+    speedLabel.Text = "<"..tostring(speed)..">"
+end)
+minusButton.MouseButton1Click:Connect(function()
+    if speed > 1 then
+        speed = speed - 1
+        speedLabel.Text = "<"..tostring(speed)..">"
+    end
+end)
+local dragging = false
+local dragInput, dragStart, startPos
+frame.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
+        dragging = true
+        dragStart = input.Position
+        startPos = frame.Position
+        input.Changed:Connect(function()
+            if input.UserInputState == Enum.UserInputState.End then
+                dragging = false
+            end
+        end)
+    end
+end)
+frame.InputChanged:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseMovement then
+        dragInput = input
+    end
+end)
+UIS.InputChanged:Connect(function(input)
+    if input == dragInput and dragging and dragStart and startPos then
+        local delta = input.Position - dragStart
+        frame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+    end
+end)
+local function setPlayerCollision()
+    if player.Character then
+        for _, part in pairs(player.Character:GetDescendants()) do
+            if part:IsA("BasePart") then
+                pcall(function() PhysicsService:SetPartCollisionGroup(part, "PlayerOnly") end)
+            end
+        end
+    end
+end
+player.CharacterAdded:Connect(setPlayerCollision)
+setPlayerCollision()
+local function getBall()
+    local b = workspace:FindFirstChild(BALL_NAME)
+    if b and b:IsA("BasePart") then
+        return b
+    end
+    local model = workspace:FindFirstChild(BALL_NAME)
+    if model and model:IsA("Model") then
+        for _, v in pairs(model:GetDescendants()) do
+            if v:IsA("BasePart") then
+                return v
+            end
+        end
+    end
+    return nil
+end
+RunService.Heartbeat:Connect(function()
+    if not grabbing then return end
+    if not player.Character or not player.Character:FindFirstChild("Head") then return end
+    local ball = getBall()
+    if not ball then return end
+    local targetPos = player.Character.Head.Position + Vector3.new(0, 0.5, 0)
+    local delta = targetPos - ball.Position
+    local dist = delta.Magnitude
+    if dist <= 0.001 then
+        pcall(function()
+            if ball:IsA("BasePart") then
+                ball.AssemblyLinearVelocity = Vector3.new(0,0,0)
+            end
+        end)
+        return
+    end
+    local dir = delta.Unit
+    local vel = dir * (speed * 10)
+    for _, part in pairs(ball:GetDescendants()) do
+        if part:IsA("BasePart") then
+            pcall(function()
+                PhysicsService:SetPartCollisionGroup(part, "MyBall")
+                part.Anchored = false
+            end)
+        end
+    end
+    pcall(function()
+        if ball.AssemblyLinearVelocity ~= nil then
+            ball.AssemblyLinearVelocity = vel
+        else
+            ball.Velocity = vel
+        end
+    end)
+end)
+local textLabel = Instance.new("TextLabel", gui)
+textLabel.Size = UDim2.new(0, 200, 0, 30)
+textLabel.Position = UDim2.new(0.5, -100, 0.2, 0)
+textLabel.TextColor3 = Color3.fromRGB(255, 255, 0)
+textLabel.BackgroundTransparency = 1
+textLabel.TextScaled = true
+textLabel.Text = ""
+local msg = ":Made by TaiNiRoblox"
+task.spawn(function()
+    for i = 1, #msg do
+        textLabel.Text = string.sub(msg, 1, i)
+        task.wait(0.05)
+    end
+    task.wait(1)
+    for i = 1, 20 do
+        textLabel.TextTransparency = math.clamp(i * 0.05, 0, 1)
+        task.wait(0.05)
+    end
+    textLabel:Destroy()
+end)
